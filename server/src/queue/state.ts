@@ -8,7 +8,8 @@ import { eq } from 'drizzle-orm';
 import { logger } from '../utils/logger.js';
 import { emitProgress, emitMaterialReady, emitTaskFailed } from '../ws/index.js';
 import { generationQueue } from './instance.js';
-import type { GenerationStep, ProgressPayload, StepStatus, Material } from '@shopai/shared';
+import { GenerationStep } from '@shopai/shared';
+import type { ProgressPayload, StepStatus, Material } from '@shopai/shared';
 
 /** 写单个 step 在 Redis Hash 中的状态（断线恢复 / 进度计算用） */
 export async function setStepState(taskId: string, step: string, state: string): Promise<void> {
@@ -77,12 +78,29 @@ export async function markFailed(
  * 幂等：已 enqueued/running/done 的 step 会被跳过。
  */
 export async function advance(taskId: string): Promise<void> {
+  // 商家尚未选择营销方向时，不触发任何「生成」步骤。
+  // 这样生成严格在 setDirection 之后才开始（符合 I-4 设计：方向驱动文案/海报/视频口播），
+  // 避免 analyze 完成后的自动 advance 提前用空方向启动生成、导致商家选择的方向被忽略。
+  let direction: string | null = null;
+  try {
+    const [t] = await db
+      .select({ direction: tasks.direction })
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+    direction = (t?.direction as string | null) ?? null;
+  } catch {
+    /* ignore，下面按无方向处理（仅允许 analyze 步骤） */
+  }
+
   const hash = await connection
     .hgetall(stepsKey(taskId))
     .catch(() => ({} as Record<string, string>));
   for (const meta of STEP_META) {
     const state = hash[meta.step];
     if (state === 'done' || state === 'enqueued' || state === 'running') continue;
+    // 非分析步骤需要商家已选方向
+    if (meta.step !== GenerationStep.Analyze && !direction) continue;
     const deps = REQUIRES[meta.step];
     if (deps.every((d) => hash[d] === 'done')) {
       await connection.hset(stepsKey(taskId), meta.step, 'enqueued').catch(() => {});
