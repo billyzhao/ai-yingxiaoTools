@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商拍AI - 本地商家营销素材工厂</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: #e8e6e1;
+    --border-hover: #d4d1c9;
+    --text: #1c1c1a;
+    --text-secondary: #6b6a65;
+    --text-tertiary: #9b9a95;
+    --accent: #e85d3a;
+    --accent-hover: #d04a28;
+    --accent-light: #fef0eb;
+    --accent-soft: #fdf3ee;
+    --green: #1a9c5e;
+    --green-light: #eaf7f0;
+    --blue: #2d7dd2;
+    --blue-light: #eef5fc;
+    --amber: #d99b1a;
+    --amber-light: #fef8ed;
+    --purple: #6b4de6;
+    --purple-light: #f5f2fd;
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    background: var(--accent);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: var(--transition);
+    text-decoration: none;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: var(--border-hover); background: #fafaf8; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 8px 12px;
+  }
+
+  .btn-ghost:hover { color: var(--text); background: var(--bg); }
+
+  .btn-lg { padding: 14px 32px; font-size: 16px; border-radius: var(--radius-lg); }
+
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 40px;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--transition);
+  }
+
+  .step.active .step-num {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .step.active { color: var(--text); }
+
+  .step.done .step-num {
+    background: var(--green);
+    color: #fff;
+  }
+
+  .step.done { color: var(--green); }
+
+  .step-line {
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+    margin: 0 12px;
+    transition: var(--transition);
+  }
+
+  .step.done + .step-line { background: var(--green); }
+
+  .screen {
+    display: none;
+    animation: fadeSlideIn 0.35s ease;
+  }
+
+  .screen.active { display: block; }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .card-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .card-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-lg);
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    background: #fbfbfa;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .upload-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    border-style: solid;
+  }
+
+  .upload-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    background: var(--accent-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .upload-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .upload-hint {
+    font-size: 13px;
+    color: var(--text-tertiary);
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .photo-item {
+    position: relative;
+    aspect-ratio: 4/3;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #f5f5f3;
+  }
+
+  .photo-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .photo-remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 12px;
+    opacity: 0;
+    transition: var(--transition);
+  }
+
+  .photo-item:hover .photo-remove { opacity: 1; }
+
+  .photo-add {
+    aspect-ratio: 4/3;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-tertiary);
+    font-size: 13px;
+    transition: var(--transition);
+    gap: 6px;
+  }
+
+  .photo-add:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .photo-add svg { width: 24px; height: 24px; }
+
+  .input-group { margin-bottom: 20px; }
+
+  .input-label {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .input-label .optional {
+    color: var(--text-tertiary);
+    font-weight: 400;
+    font-size: 13px;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 15px;
+    line-height: 1.6;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 100px;
+    transition: var(--transition);
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(232,93,58,0.1);
+  }
+
+  textarea::placeholder { color: var(--text-tertiary); }
+
+  .intent-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .intent-chip {
+    padding: 6px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: var(--transition);
+  }
+
+  .intent-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .footer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+  }
+
+  .shop-info-card {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 640px) {
+    .shop-info-card { grid-template-columns: 1fr; }
+  }
+
+  .shop-preview {
+    aspect-ratio: 4/3;
+    background: #f5f5f3;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .shop-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .shop-details {}
+  .shop-name { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .shop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+
+  .tag {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .tag-blue { background: var(--blue-light); color: var(--blue); }
+  .tag-green { background: var(--green-light); color: var(--green); }
+  .tag-amber { background: var(--amber-light); color: var(--amber); }
+  .tag-purple { background: var(--purple-light); color: var(--purple); }
+
+  .shop-features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 640px) {
+    .shop-features { grid-template-columns: 1fr 1fr; }
+  }
+
+  .feature-item {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .feature-value {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .feature-label {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  .direction-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .direction-item {
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .direction-item:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .direction-item.selected {
+    border-color: var(--accent);
+    border-width: 2px;
+    background: var(--accent-light);
+    padding: 15px 19px;
+  }
+
+  .direction-radio {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+  }
+
+  .direction-item.selected .direction-radio {
+    border-color: var(--accent);
+  }
+
+  .direction-item.selected .direction-radio::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .direction-info { flex: 1; }
+  .direction-name { font-size: 14px; font-weight: 500; }
+  .direction-desc { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  .direction-badge {
+    padding: 4px 10px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .generate-btn-wrapper {
+    text-align: center;
+    margin: 32px 0 16px;
+  }
+
+  .progress-container {
+    text-align: center;
+    padding: 40px 0 32px;
+  }
+
+  .progress-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .progress-ring {
+    transform: rotate(-90deg);
+  }
+
+  .progress-ring-bg {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 4;
+  }
+
+  .progress-ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+
+  .progress-percent {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .progress-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .progress-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .task-list {
+    margin-top: 24px;
+    display: grid;
+    gap: 10px;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+  }
+
+  .task-item.waiting {
+    color: var(--text-tertiary);
+  }
+
+  .task-item.running {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .task-item.done {
+    background: var(--green-light);
+    color: var(--green);
+  }
+
+  .task-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .task-item.running .task-icon {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  @media (max-width: 640px) {
+    .results-grid { grid-template-columns: 1fr; }
+  }
+
+  .result-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--surface);
+    transition: var(--transition);
+  }
+
+  .result-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow);
+  }
+
+  .result-media {
+    aspect-ratio: 16/10;
+    background: #f5f5f3;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .result-media svg { width: 48px; height: 48px; opacity: 0.3; }
+
+  .result-media .play-btn {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .result-media .play-btn:hover { background: var(--accent); }
+
+  .result-media video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .result-body { padding: 16px 20px; }
+
+  .result-type {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .result-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+
+  .result-meta {
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .result-actions .btn {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-secondary);
+  }
+
+  .empty-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    color: var(--text-tertiary);
+  }
+
+  .social-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 640px) {
+    .social-grid { grid-template-columns: 1fr; }
+  }
+
+  .social-card {
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .social-card:hover { border-color: var(--border-hover); background: #fafaf8; }
+
+  .social-card .check {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+  }
+
+  .social-card.checked .check {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .social-card.checked .check::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translateY(-1px);
+  }
+
+  .hidden { display: none !important; }
+
+  .file-input { display: none; }
+
+  .tip-banner {
+    background: var(--amber-light);
+    border: 1px solid #f0d88a;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #8a6d1b;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .tip-banner svg { flex-shrink: 0; }
+
+  .material-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 640px) {
+    .material-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 600;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .generating-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.2s ease infinite;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <a class="logo" href="#">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+          <line x1="12" y1="17" x2="12" y2="21"/>
+          <circle cx="12" cy="10" r="3"/>
+          <path d="M12 7v1m0 4v1m-3-2h1m5 0h1"/>
+        </svg>
+      </div>
+      商拍AI
+    </a>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="showHistory()">历史记录</button>
+      <div style="width:34px;height:34px;border-radius:50%;background:#e8e6e1;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#6b6a65;cursor:pointer;">张</div>
+    </div>
+  </header>
+
+  <div class="steps">
+    <div class="step active" id="step1">
+      <span class="step-num">1</span>
+      <span>上传素材</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step" id="step2">
+      <span class="step-num">2</span>
+      <span>确认方案</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step" id="step3">
+      <span class="step-num">3</span>
+      <span>AI 生成</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step" id="step4">
+      <span class="step-num">4</span>
+      <span>下载素材</span>
+    </div>
+  </div>
+
+  <div class="screen active" id="screen-upload">
+    <div class="card">
+      <div class="card-title">上传店铺照片</div>
+      <div class="card-desc">拍摄门头、店面和主打产品，让 AI 更懂你的店。建议上传 3-8 张。</div>
+
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e85d3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="upload-title">点击上传或拖拽照片到此处</div>
+        <div class="upload-hint">支持 JPG、PNG、HEIC，单张不超过 20MB</div>
+      </div>
+      <input type="file" class="file-input" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)">
+
+      <div class="photo-grid" id="photoGrid">
+        <div class="photo-add" onclick="event.stopPropagation();document.getElementById('fileInput').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          添加照片
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">描述你的营销需求</div>
+      <div class="card-desc">用大白话告诉 AI 你想做什么活动，它会自动帮你想方案。</div>
+
+      <div class="intent-examples">
+        <span class="intent-chip" onclick="fillIntent('新店开业大酬宾，全场 8 折优惠')">新店开业 8 折</span>
+        <span class="intent-chip" onclick="fillIntent('周末火锅聚会套餐，四人同行一人免单')">周末聚会套餐</span>
+        <span class="intent-chip" onclick="fillIntent('夏季新品上市，限时尝鲜价')">夏季新品上市</span>
+        <span class="intent-chip" onclick="fillIntent('会员日专属福利，到店送小菜')">会员日福利</span>
+        <span class="intent-chip" onclick="fillIntent('节日氛围打卡拍照，发朋友圈送饮品')">节日打卡活动</span>
+      </div>
+
+      <div class="input-group">
+        <textarea id="intentInput" placeholder="例如：我家是开火锅店的，周末想做一波优惠活动，主打毛肚和牛肉，想吸引附近的年轻人来吃……"></textarea>
+      </div>
+
+      <div class="footer-actions">
+        <span style="font-size:13px;color:var(--text-tertiary);">
+          已上传 <strong id="photoCount" style="color:var(--text);">0</strong> 张照片
+        </span>
+        <button class="btn btn-primary btn-lg" id="generateBtn" onclick="goToAnalysis()" disabled>
+          开始生成
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-analysis">
+    <div class="card">
+      <div class="card-title">AI 已理解你的店铺</div>
+      <div class="card-desc">根据你上传的 5 张照片，AI 自动分析出了以下信息。确认无误后，选择营销方向开始生成。</div>
+
+      <div class="shop-info-card">
+        <div class="shop-preview">
+          <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='150' viewBox='0 0 200 150'%3E%3Crect fill='%23f5f3f0' width='200' height='150'/%3E%3Crect x='40' y='20' width='120' height='80' rx='8' fill='%23e8e4dd'/%3E%3Crect x='60' y='40' width='80' height='40' rx='4' fill='%23d5d0c8'/%3E%3Ctext x='100' y='70' font-size='13' fill='%23999690' text-anchor='middle' font-family='sans'%3E店铺门头%3C/text%3E%3Ccircle cx='100' cy='130' r='8' fill='%23e8e4dd'/%3E%3C/svg%3E" alt="店铺预览" style="width:100%;height:100%;object-fit:cover;">
+        </div>
+        <div class="shop-details">
+          <div class="shop-name">老成都火锅（龙华店）</div>
+          <div class="shop-tags" style="margin-top:8px;">
+            <span class="tag tag-amber">餐饮美食</span>
+            <span class="tag tag-blue">川渝火锅</span>
+            <span class="tag tag-green">中档消费</span>
+          </div>
+          <div class="shop-features">
+            <div class="feature-item">
+              <div class="feature-value">60-80</div>
+              <div class="feature-label">人均消费（元）</div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-value">年轻人</div>
+              <div class="feature-label">核心客群</div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-value">工业风</div>
+              <div class="feature-label">装修风格</div>
+            </div>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;">
+            主打毛肚、鲜切牛肉、手打虾滑。装修偏网红工业风，适合打卡拍照。周边以年轻上班族和小区居民为主。
+          </div>
+          <button class="btn btn-secondary" style="margin-top:14px;font-size:13px;" onclick="editShopInfo()">修改信息</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">选择营销方向</div>
+      <div class="card-desc">AI 根据你的需求推荐了以下方案，选择一个开始生成素材。</div>
+
+      <div class="direction-list" id="directionList">
+        <div class="direction-item selected" onclick="selectDirection(this, 0)">
+          <div class="direction-radio"></div>
+          <div class="direction-info">
+            <div class="direction-name">周末火锅狂欢价</div>
+            <div class="direction-desc">突出价格优惠，适合促销引流。生成促销海报、短视频、朋友圈图文</div>
+          </div>
+          <div class="direction-badge">推荐</div>
+        </div>
+        <div class="direction-item" onclick="selectDirection(this, 1)">
+          <div class="direction-radio"></div>
+          <div class="direction-info">
+            <div class="direction-name">网红打卡种草风</div>
+            <div class="direction-desc">强调环境和拍照，适合小红书/抖音种草。生成探店视频、精致海报</div>
+          </div>
+        </div>
+        <div class="direction-item" onclick="selectDirection(this, 2)">
+          <div class="direction-radio"></div>
+          <div class="direction-info">
+            <div class="direction-name">新菜品鉴官招募</div>
+            <div class="direction-desc">以"品鉴"降低决策门槛，适合拉新。生成邀请海报、活动视频</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="generate-btn-wrapper">
+        <button class="btn btn-primary btn-lg" onclick="goToGenerating()">
+          确认并开始生成全部素材
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-generating">
+    <div class="card">
+      <div class="progress-container">
+        <div class="progress-icon">
+          <svg class="progress-ring" width="80" height="80" viewBox="0 0 80 80">
+            <circle class="progress-ring-bg" cx="40" cy="40" r="36"/>
+            <circle class="progress-ring-fill" cx="40" cy="40" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19" id="progressCircle"/>
+          </svg>
+          <div class="progress-percent" id="progressPercent">0%</div>
+        </div>
+        <div class="progress-title">AI 正在为您创作<span class="generating-dot"></span></div>
+        <div class="progress-desc" id="progressDesc">正在分析素材风格...</div>
+      </div>
+
+      <div class="task-list" id="taskList">
+        <div class="task-item waiting" id="task-1">
+          <svg class="task-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><polyline points="6 10 9 13 14 7"/></svg>
+          分析店铺视觉风格
+        </div>
+        <div class="task-item waiting" id="task-2">
+          <svg class="task-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l4 2"/></svg>
+          生成营销文案
+        </div>
+        <div class="task-item waiting" id="task-3">
+          <svg class="task-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="8" cy="8" r="2"/><path d="M2 14l4-4 3 3 4-4 5 5"/></svg>
+          生成宣传海报 (GPT Image V2)
+        </div>
+        <div class="task-item waiting" id="task-4">
+          <svg class="task-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="4 2 17 10 4 18 4 2"/></svg>
+          生成短视频 (Seedance)
+        </div>
+        <div class="task-item waiting" id="task-5">
+          <svg class="task-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h16M2 10h16M2 15h16"/><circle cx="5" cy="5" r="1" fill="currentColor"/><circle cx="5" cy="10" r="1" fill="currentColor"/><circle cx="5" cy="15" r="1" fill="currentColor"/></svg>
+          生成朋友圈图文
+        </div>
+        <div class="task-item waiting" id="task-6">
+          <svg class="task-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/><path d="M17 3v10"/><path d="M12 8l5-5 5 5"/></svg>
+          TTS 配音合成 (火山引擎)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-results">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:0;">你的营销素材已就绪</div>
+      <div class="card-desc" style="margin-bottom:0;">基于"老成都火锅（龙华店）- 周末火锅狂欢价"，共生成 6 项素材</div>
+    </div>
+
+    <div class="material-stats">
+      <div class="stat-card"><div class="stat-value" style="color:var(--accent);">2</div><div class="stat-label">宣传海报</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--blue);">1</div><div class="stat-label">短视频</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--green);">1</div><div class="stat-label">探店视频</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--purple);">2</div><div class="stat-label">朋友圈图文</div></div>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-media" style="background:linear-gradient(135deg,#fef3ee 0%,#fde8e0 100%);display:flex;align-items:center;justify-content:center;">
+          <div style="text-align:center;padding:20px;">
+            <div style="font-size:36px;font-weight:700;color:#d04a28;line-height:1.2;">周末火锅狂欢价</div>
+            <div style="font-size:20px;font-weight:600;color:#1c1c1a;margin-top:6px;">四人同行 一人免单</div>
+            <div style="font-size:13px;color:#6b6a65;margin-top:12px;border:1px solid #d04a28;border-radius:20px;padding:4px 16px;display:inline-block;">老成都火锅·龙华店</div>
+            <div style="font-size:11px;color:#9b9a95;margin-top:8px;">周六-周日 11:00-23:00</div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-type">宣传海报</div>
+          <div class="result-title">活动主视觉海报</div>
+          <div class="result-meta">1080 x 1920px &middot; 适合朋友圈/小红书</div>
+          <div class="result-actions">
+            <button class="btn btn-primary">下载</button>
+            <button class="btn btn-secondary">预览</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-media" style="background:#1a1a1a;display:flex;align-items:center;justify-content:center;position:relative;">
+          <div style="text-align:center;color:#fff;">
+            <div style="font-size:24px;font-weight:700;margin-bottom:4px;">老成都火锅</div>
+            <div style="font-size:14px;color:#ccc;">探店视频 30s</div>
+          </div>
+          <div class="play-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="6,2 20,12 6,22"/></svg>
+          </div>
+          <div style="position:absolute;bottom:10px;right:14px;font-size:11px;color:#999;">0:30</div>
+        </div>
+        <div class="result-body">
+          <div class="result-type">探店视频</div>
+          <div class="result-title">店铺环境 + 菜品实拍混剪</div>
+          <div class="result-meta">1080 x 1920px &middot; 30 秒 &middot; 含配音</div>
+          <div class="result-actions">
+            <button class="btn btn-primary">下载</button>
+            <button class="btn btn-secondary">预览</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-media" style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);display:flex;align-items:center;justify-content:center;">
+          <div style="color:#fff;text-align:center;padding:16px;">
+            <div style="font-size:28px;font-weight:800;letter-spacing:2px;">HOT POT</div>
+            <div style="width:40px;height:2px;background:#e85d3a;margin:12px auto;"></div>
+            <div style="font-size:22px;font-weight:600;">鲜切牛肉·毛肚自由</div>
+            <div style="font-size:13px;color:#ccc;margin-top:8px;">老成都火锅 龙华店 | 周末特惠</div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-type">宣传海报</div>
+          <div class="result-title">单品特写海报</div>
+          <div class="result-meta">1080 x 1080px &middot; 适合朋友圈广告</div>
+          <div class="result-actions">
+            <button class="btn btn-primary">下载</button>
+            <button class="btn btn-secondary">预览</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-media" style="background:#fcfaf8;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #f0ede8;">
+          <div style="padding:16px;width:100%;">
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <div style="background:#f5f3f0;border-radius:8px;aspect-ratio:1;flex:1;display:flex;align-items:center;justify-content:center;font-size:24px;color:#c4c0b8;">1</div>
+              <div style="background:#f5f3f0;border-radius:8px;aspect-ratio:1;flex:1;display:flex;align-items:center;justify-content:center;font-size:24px;color:#c4c0b8;">2</div>
+              <div style="background:#f5f3f0;border-radius:8px;aspect-ratio:1;flex:1;display:flex;align-items:center;justify-content:center;font-size:24px;color:#c4c0b8;">3</div>
+            </div>
+            <div style="font-size:13px;color:#6b6a65;text-align:center;">九宫格朋友圈预览</div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-type">朋友圈图文</div>
+          <div class="result-title">九宫格 + 营销文案</div>
+          <div class="result-meta">9 张图 + 3 套文案 &middot; 可直接复制发布</div>
+          <div class="result-actions">
+            <button class="btn btn-primary">下载</button>
+            <button class="btn btn-secondary">预览</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-media" style="background:#0d0d0d;display:flex;align-items:center;justify-content:center;position:relative;">
+          <div style="text-align:center;color:#fff;">
+            <div style="font-size:20px;font-weight:700;">周末狂欢</div>
+            <div style="font-size:14px;color:#ccc;margin-top:2px;">老成都火锅</div>
+          </div>
+          <div class="play-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><polygon points="6,2 20,12 6,22"/></svg>
+          </div>
+          <div style="position:absolute;bottom:10px;right:14px;font-size:11px;color:#999;">0:15</div>
+        </div>
+        <div class="result-body">
+          <div class="result-type">短视频</div>
+          <div class="result-title">抖音竖版促销短片</div>
+          <div class="result-meta">1080 x 1920px &middot; 15 秒 &middot; 含配音</div>
+          <div class="result-actions">
+            <button class="btn btn-primary">下载</button>
+            <button class="btn btn-secondary">预览</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-media" style="background:#fcfaf8;display:flex;align-items:center;justify-content:center;padding:20px;">
+          <div style="font-size:13px;color:#6b6a65;line-height:1.8;text-align:left;width:100%;">
+            <div style="font-size:12px;color:#9b9a95;margin-bottom:6px;">推荐文案 1</div>
+            <p style="margin:0 0 12px;">这个周末去哪吃？<br>老成都火锅龙华店，<br>四人同行一人免单！<br>鲜切毛肚、手打虾滑，<br>巴适得很！</p>
+            <div style="border-top:1px dashed #e8e6e1;padding-top:8px;font-size:11px;color:#c4c0b8;">复制文案</div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-type">朋友圈图文</div>
+          <div class="result-title">配套推广文案（3套）</div>
+          <div class="result-meta">适配不同平台语气 &middot; 可一键复制</div>
+          <div class="result-actions">
+            <button class="btn btn-primary">复制</button>
+            <button class="btn btn-secondary">换一批</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin:32px 0 48px;display:flex;gap:12px;justify-content:center;">
+      <button class="btn btn-primary btn-lg" onclick="downloadAll()">一键下载全部素材</button>
+      <button class="btn btn-secondary btn-lg" onclick="goToUpload()">再生成一批</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let uploadedCount = 0;
+  let currentStep = 0;
+  let progressTimer = null;
+
+  function handleFiles(files) {
+    const grid = document.getElementById('photoGrid');
+    const addBtn = grid.querySelector('.photo-add');
+    for (let file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const item = document.createElement('div');
+        item.className = 'photo-item';
+        item.innerHTML = '<img src="'+e.target.result+'" alt=""><button class="photo-remove" onclick="removePhoto(this)">&times;</button>';
+        grid.insertBefore(item, addBtn);
+        uploadedCount++;
+        updatePhotoCount();
+      };
+      reader.readAsDataURL(file);
+    }
+    document.getElementById('fileInput').value = '';
+  }
+
+  function removePhoto(btn) {
+    btn.parentElement.remove();
+    uploadedCount--;
+    updatePhotoCount();
+  }
+
+  function updatePhotoCount() {
+    document.getElementById('photoCount').textContent = uploadedCount;
+    document.getElementById('generateBtn').disabled = uploadedCount === 0;
+  }
+
+  function fillIntent(text) {
+    document.getElementById('intentInput').value = text;
+    document.getElementById('intentInput').focus();
+  }
+
+  function goToAnalysis() {
+    if (uploadedCount === 0) return;
+    showScreen('screen-analysis');
+    updateSteps(1);
+  }
+
+  function selectDirection(item, index) {
+    document.querySelectorAll('.direction-item').forEach(function(el) { el.classList.remove('selected'); });
+    item.classList.add('selected');
+  }
+
+  function goToGenerating() {
+    showScreen('screen-generating');
+    updateSteps(2);
+    startProgressSimulation();
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(function(el) { el.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateSteps(step) {
+    currentStep = step;
+    for (var i = 1; i <= 4; i++) {
+      var el = document.getElementById('step' + i);
+      el.classList.remove('active', 'done');
+      if (i < step + 1) el.classList.add('done');
+      if (i === step + 1) el.classList.add('active');
+    }
+  }
+
+  function startProgressSimulation() {
+    var progress = 0;
+    var circle = document.getElementById('progressCircle');
+    var circumference = 226.19;
+    var percentEl = document.getElementById('progressPercent');
+    var descEl = document.getElementById('progressDesc');
+
+    var tasks = [
+      { id: 'task-1', name: '分析店铺视觉风格', progress: 10, desc: '识别店铺色调与风格特征...' },
+      { id: 'task-2', name: '生成营销文案', progress: 25, desc: '根据店铺特点生成推广文案...' },
+      { id: 'task-3', name: '生成宣传海报 (GPT Image V2)', progress: 50, desc: '正在调用 GPT Image V2 生成海报...' },
+      { id: 'task-4', name: '生成短视频 (Seedance)', progress: 75, desc: '正在调用 Seedance 生成短视频...' },
+      { id: 'task-5', name: '生成朋友圈图文', progress: 88, desc: '正在排版朋友圈九宫格图文...' },
+      { id: 'task-6', name: 'TTS 配音合成 (火山引擎)', progress: 100, desc: '正在合成视频配音与字幕...' }
+    ];
+
+    var taskIndex = 0;
+
+    function updateProgress() {
+      if (taskIndex < tasks.length) {
+        var t = tasks[taskIndex];
+
+        // mark previous as done
+        if (taskIndex > 0) {
+          var prev = document.getElementById(tasks[taskIndex-1].id);
+          prev.classList.remove('waiting', 'running');
+          prev.classList.add('done');
+        }
+
+        // mark current as running
+        var current = document.getElementById(t.id);
+        current.classList.remove('waiting');
+        current.classList.add('running');
+
+        descEl.textContent = t.desc;
+
+        var animateTo = t.progress;
+        var step = 1;
+        var interval = setInterval(function() {
+          if (progress < animateTo) {
+            progress += step;
+            circle.style.strokeDashoffset = circumference - (circumference * progress / 100);
+            percentEl.textContent = progress + '%';
+          } else {
+            clearInterval(interval);
+            taskIndex++;
+            if (taskIndex < tasks.length) {
+              updateProgress();
+            } else {
+              // all done
+              var last = document.getElementById(tasks[tasks.length-1].id);
+              last.classList.remove('waiting', 'running');
+              last.classList.add('done');
+              descEl.textContent = '全部生成完成！';
+              circle.style.strokeDashoffset = 0;
+              percentEl.textContent = '100%';
+              setTimeout(function() {
+                showScreen('screen-results');
+                updateSteps(3);
+              }, 800);
+            }
+          }
+        }, taskIndex === tasks.length - 2 ? 80 : 120);
+      }
+    }
+
+    updateProgress();
+  }
+
+  function goToUpload() {
+    showScreen('screen-upload');
+    updateSteps(-1);
+    for (var i = 1; i <= 4; i++) {
+      var el = document.getElementById('step' + i);
+      el.classList.remove('active', 'done');
+    }
+    document.getElementById('step1').classList.add('active');
+    currentStep = 0;
+  }
+
+  function showHistory() {
+    alert('历史记录页面（MVP 第二阶段开发）');
+  }
+
+  function editShopInfo() {
+    alert('编辑店铺信息（demo 演示）');
+  }
+
+  function downloadAll() {
+    alert('开始打包下载全部 6 项素材...');
+  }
+
+  // drag & drop
+  var uploadZone = document.getElementById('uploadZone');
+  if (uploadZone) {
+    uploadZone.addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', function(e) { this.classList.remove('dragover'); });
+    uploadZone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      this.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+  }
+</script>
+</body>
+</html>

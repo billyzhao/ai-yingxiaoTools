@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Uploads & generated materials (runtime data)
+server/uploads/
+server/outputs/
+server/public/materials/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+pgdata/
+redisdata/
+
+# Coverage
+coverage/
+
+# WorkBuddy project memory (internal, not source)
+.workbuddy/
+
+# Vite build temp
+client/vite.config.ts.timestamp-*.mjs
