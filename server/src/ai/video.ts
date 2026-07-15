@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
 import type { ShopAnalysis, MarketingDirection, MaterialType } from '@shopai/shared';
-import { buildVideoPrompts } from './prompts/video.js';
+import { buildVideoPrompts, type VideoPromptSpec } from './prompts/video.js';
 import { buildCopywriting } from './prompts/copywriting.js';
 import { generateVideo } from './providers/seedance.js';
 import { synthToWav } from './providers/volcano-tts.js';
@@ -30,14 +30,99 @@ export interface GeneratedMaterial {
 }
 
 /**
- * 核心：根据分析结果生成「探店视频 + 促销短片」（Seedance + 火山 TTS 配音合成），
- * 以及 2 套朋友圈文案。
- * 不依赖数据库，便于在脚本 / 沙箱中自测。
- *
- * 兜底策略（与 I-2 海报一致）：
- * - 无 SEEDANCE_API_KEY → 用 ffmpeg 生成占位视频（保证可播放、时长正确）
- * - 无火山 TTS Key → 用纯 Node 生成占位 WAV 配音
- * - 任意一步失败 → 同步骤回退占位，保证整条链路不中断
+ * I-4 拆分点：生成「单个无声视频本体」（探店 / 促销）。
+ * 不在此合成配音——配音交由独立 tts Job 通过 muxNarration 完成，
+ * 以便进度可拆为 探店视频(25%) / 促销短片(25%) / 配音合成(5%) 三段独立推进。
+ */
+export async function renderVideoBody(
+  spec: VideoPromptSpec,
+  analysis: ShopAnalysis,
+  outputDir: string = config.storage.outputDir
+): Promise<GeneratedMaterial> {
+  if (!isFfmpegAvailable()) {
+    throw new Error(
+      '当前环境未检测到 FFmpeg，无法生成或合成视频。请在本地安装 FFmpeg（或设置 FFMPEG_PATH 环境变量）后重试。'
+    );
+  }
+
+  const video = await generateVideo({
+    prompt: spec.prompt,
+    durationSec: spec.durationSec,
+    ratio: '9:16',
+  });
+  const rawName = `${randomUUID()}-${spec.kind}.mp4`;
+  const rawPath = path.join(outputDir, rawName);
+
+  if (video.buffer) {
+    await fs.writeFile(rawPath, video.buffer);
+  } else {
+    const cover = await renderPosterPng({
+      title: spec.title,
+      subtitle: analysis.shop_name,
+      palette: analysis.color_palette,
+    });
+    await makePlaceholderVideo({
+      outputPath: rawPath,
+      durationSec: spec.durationSec,
+      coverPng: cover,
+      width: 1080,
+      height: 1920,
+    });
+  }
+
+  const mocked = video.mocked;
+  logger.info({ kind: spec.kind, rawName, mocked }, '无声视频本体已生成');
+  return {
+    type: spec.kind === 'explore' ? ('explore_video' as MaterialType) : ('promo_video' as MaterialType),
+    title: spec.title,
+    description: `${spec.kind === 'explore' ? '探店短视频' : '促销短片'} · 配音合成中 · ${spec.durationSec}s`,
+    filePath: rawPath,
+    url: `${config.storage.assetBaseUrl}/${rawName}`,
+    fileName: rawName,
+    width: 1080,
+    height: 1920,
+    durationSec: spec.durationSec,
+    content: null,
+    mocked,
+  };
+}
+
+/**
+ * 给已生成的无声视频合成配音（火山 TTS / 占位 WAV），覆盖更新 filePath/url。
+ * 返回更新后的素材（type/title/description 不变，仅媒体文件换成最终带音轨版本）。
+ */
+export async function muxNarration(
+  base: GeneratedMaterial,
+  spec: VideoPromptSpec,
+  outputDir: string = config.storage.outputDir
+): Promise<GeneratedMaterial> {
+  const tts = await synthToWav(spec.narration, { durationSec: spec.durationSec });
+  const wavName = `${randomUUID()}-${spec.kind}.wav`;
+  const wavPath = path.join(outputDir, wavName);
+  await fs.writeFile(wavPath, tts.buffer);
+
+  const finalName = `${randomUUID()}-${spec.kind}.final.mp4`;
+  const finalPath = path.join(outputDir, finalName);
+  await muxAudioIntoVideo({ videoPath: base.filePath, audioPath: wavPath, outputPath: finalPath });
+
+  // 清理中间文件（无声本体 + 临时配音）
+  await fs.unlink(base.filePath).catch(() => {});
+  await fs.unlink(wavPath).catch(() => {});
+
+  logger.info({ kind: spec.kind, finalName, mocked: base.mocked || tts.mocked }, '配音已合成');
+  return {
+    ...base,
+    description: `${spec.kind === 'explore' ? '探店短视频' : '促销短片'} · 含 TTS 配音 · ${spec.durationSec}s`,
+    filePath: finalPath,
+    url: `${config.storage.assetBaseUrl}/${finalName}`,
+    fileName: finalName,
+    mocked: base.mocked || tts.mocked,
+  };
+}
+
+/**
+ * 兼容封装（I-3 端点 / 自测脚本使用）：= 对每个 spec 调
+ * renderVideoBody + muxNarration，并追加 2 套朋友圈文案。
  */
 export async function generateVideos(
   analysis: ShopAnalysis,
@@ -46,7 +131,6 @@ export async function generateVideos(
   outputDir: string = config.storage.outputDir
 ): Promise<GeneratedMaterial[]> {
   if (!isFfmpegAvailable()) {
-    // T3.8：无 FFmpeg 环境时返回友好错误，而非崩溃
     throw new Error(
       '当前环境未检测到 FFmpeg，无法生成或合成视频。请在本地安装 FFmpeg（或设置 FFMPEG_PATH 环境变量）后重试。'
     );
@@ -58,65 +142,11 @@ export async function generateVideos(
   const results: GeneratedMaterial[] = [];
 
   for (const spec of specs) {
-    // 1) 生成视频本体（真实 Seedance 或 ffmpeg 占位）
-    const video = await generateVideo({
-      prompt: spec.prompt,
-      durationSec: spec.durationSec,
-      ratio: '9:16',
-    });
-    const rawName = `${randomUUID()}-${spec.kind}.mp4`;
-    const rawPath = path.join(outputDir, rawName);
-
-    if (video.buffer) {
-      await fs.writeFile(rawPath, video.buffer);
-    } else {
-      const cover = await renderPosterPng({
-        title: spec.title,
-        subtitle: analysis.shop_name,
-        palette: analysis.color_palette,
-      });
-      await makePlaceholderVideo({
-        outputPath: rawPath,
-        durationSec: spec.durationSec,
-        coverPng: cover,
-        width: 1080,
-        height: 1920,
-      });
-    }
-
-    // 2) 生成配音（真实火山 TTS 或占位 WAV）
-    const tts = await synthToWav(spec.narration, { durationSec: spec.durationSec });
-    const wavName = `${randomUUID()}-${spec.kind}.wav`;
-    const wavPath = path.join(outputDir, wavName);
-    await fs.writeFile(wavPath, tts.buffer);
-
-    // 3) 合成：视频 + 配音 → 最终 MP4
-    const finalName = `${randomUUID()}-${spec.kind}.final.mp4`;
-    const finalPath = path.join(outputDir, finalName);
-    await muxAudioIntoVideo({ videoPath: rawPath, audioPath: wavPath, outputPath: finalPath });
-
-    // 清理中间文件
-    await fs.unlink(rawPath).catch(() => {});
-    await fs.unlink(wavPath).catch(() => {});
-
-    const mocked = video.mocked || tts.mocked;
-    results.push({
-      type: spec.kind === 'explore' ? ('explore_video' as MaterialType) : ('promo_video' as MaterialType),
-      title: spec.title,
-      description: `${spec.kind === 'explore' ? '探店短视频' : '促销短片'} · 含 TTS 配音 · ${spec.durationSec}s`,
-      filePath: finalPath,
-      url: `${config.storage.assetBaseUrl}/${finalName}`,
-      fileName: finalName,
-      width: 1080,
-      height: 1920,
-      durationSec: spec.durationSec,
-      content: null,
-      mocked,
-    });
-    logger.info({ kind: spec.kind, finalName, mocked }, '视频已生成');
+    const body = await renderVideoBody(spec, analysis, outputDir);
+    const withAudio = await muxNarration(body, spec, outputDir);
+    results.push(withAudio);
   }
 
-  // 4) 朋友圈文案（2 套，确定性模板，无需 API）
   const copies = buildCopywriting(analysis, intent, direction);
   for (const c of copies) {
     results.push({

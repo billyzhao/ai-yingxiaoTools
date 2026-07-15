@@ -2,7 +2,8 @@ import { db } from '../../db/index.js';
 import { tasks, uploads, users, type TaskRow } from '../../db/schema.js';
 import { eq, desc } from 'drizzle-orm';
 import { saveUpload } from '../../storage/index.js';
-import { triggerAnalyze } from '../../queue/index.js';
+import { triggerAnalyze, enqueueGenerate } from '../../queue/index.js';
+import { logger } from '../../utils/logger.js';
 import type { Task, MarketingDirection, ShopAnalysis, GenerationStep } from '@shopai/shared';
 
 export interface CreateTaskInput {
@@ -99,5 +100,11 @@ export async function setDirection(
     .set({ direction, status: 'generating', updatedAt: new Date() })
     .where(eq(tasks.id, id))
     .returning();
+  // 确认方向后，入队后续 7 个生成 Job（analyze 已完成），由 BullMQ 异步推进
+  if (task) {
+    void enqueueGenerate(task.id).catch((e) =>
+      logger.error({ err: e, id }, 'enqueueGenerate 失败')
+    );
+  }
   return task ? toTask(task) : null;
 }

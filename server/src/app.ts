@@ -1,10 +1,12 @@
 import express from 'express';
 import cors from 'cors';
+import { createServer } from 'node:http';
 import { config } from './config/index.js';
 import { logger } from './utils/logger.js';
 import { authMiddleware } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import apiRouter from './routes/index.js';
+import { initWs } from './ws/index.js';
 
 export function createApp() {
   const app = express();
@@ -38,10 +40,13 @@ export function createApp() {
 
 export function startServer() {
   const app = createApp();
+  const server = createServer(app);
+  // 挂载 WebSocket（socket.io 在 HTTP 层，独立于 Express 路由）
+  initWs(server);
   const port = config.port;
-  app.listen(port, () => {
+  server.listen(port, () => {
     logger.info(`商拍AI 服务已启动: http://localhost:${port}`);
     logger.info(`健康检查: http://localhost:${port}/api/health`);
   });
-  return app;
+  return server;
 }

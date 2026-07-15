@@ -160,3 +160,41 @@ export interface CreateTaskRequest {
 }
 
 export type { CreateTaskRequest as CreateTaskBody };
+
+// ============================================================
+// 实时进度 / WebSocket（I-4）
+// ============================================================
+
+/** 步骤状态（用于前端步骤列表着色） */
+export type StepStatus = 'waiting' | 'running' | 'done' | 'failed';
+
+/** WebSocket 事件名（前后端共用，避免拼写漂移） */
+export const WsEvent = {
+  Progress: 'progress',
+  MaterialReady: 'material_ready',
+  TaskCompleted: 'task_completed',
+  TaskFailed: 'task_failed',
+} as const;
+export type WsEventValue = (typeof WsEvent)[keyof typeof WsEvent];
+
+/**
+ * 8 个生成步骤的元数据：顺序、中文标签、进度权重。
+ * 权重之和应为 100（分析10/文案5/主视觉15/单品10/探店25/促销25/TTS5/打包5）。
+ * server 端用于计算 progress，前端用于渲染步骤列表。
+ */
+export interface StepMeta {
+  step: GenerationStep;
+  label: string;
+  weight: number;
+}
+export const STEP_META: StepMeta[] = [
+  { step: GenerationStep.Analyze, label: '风格分析', weight: 10 },
+  { step: GenerationStep.Copywriting, label: '文案生成', weight: 5 },
+  { step: GenerationStep.PosterMain, label: '主视觉海报', weight: 15 },
+  { step: GenerationStep.PosterProduct, label: '单品海报', weight: 10 },
+  { step: GenerationStep.ExploreVideo, label: '探店视频', weight: 25 },
+  { step: GenerationStep.PromoVideo, label: '促销短片', weight: 25 },
+  { step: GenerationStep.TTS, label: '配音合成', weight: 5 },
+  { step: GenerationStep.Pack, label: '打包输出', weight: 5 },
+];
+export const TOTAL_WEIGHT = STEP_META.reduce((s, m) => s + m.weight, 0);

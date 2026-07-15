@@ -80,3 +80,27 @@ export async function getMaterialById(
     .limit(1);
   return row ? toMaterial(row) : null;
 }
+
+/** 局部更新一条素材（I-4 tts Job 把无声视频替换为带配音版本用） */
+export async function updateMaterial(
+  id: string,
+  patch: Partial<NewMaterialInput>
+): Promise<Material | null> {
+  const [row] = await db
+    .update(materials)
+    .set({
+      ...(patch.type !== undefined ? { type: patch.type } : {}),
+      ...(patch.title !== undefined ? { title: patch.title } : {}),
+      ...(patch.description !== undefined ? { description: patch.description } : {}),
+      ...(patch.filePath !== undefined ? { filePath: patch.filePath } : {}),
+      ...(patch.url !== undefined ? { url: patch.url } : {}),
+      ...(patch.width !== undefined ? { width: patch.width } : {}),
+      ...(patch.height !== undefined ? { height: patch.height } : {}),
+      ...(patch.durationSec !== undefined ? { durationSec: patch.durationSec } : {}),
+      ...(patch.content !== undefined ? { content: patch.content } : {}),
+      ...(patch.mocked !== undefined ? { mocked: patch.mocked } : {}),
+    })
+    .where(eq(materials.id, id))
+    .returning();
+  return row ? toMaterial(row) : null;
+}
