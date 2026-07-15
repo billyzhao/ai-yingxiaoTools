@@ -57,7 +57,8 @@ export function startWorker(): Worker {
     {
       // 同 instance.ts：桥接 ioredis 双包类型冲突
       connection: createConnection() as never,
-      concurrency: 4,
+      // 并发 2：避免视频编码（ffmpeg CPU 密集）在多核弱的机器上相互争抢导致整体变慢
+      concurrency: 2,
     }
   );
 

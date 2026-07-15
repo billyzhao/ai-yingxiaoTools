@@ -89,18 +89,31 @@ export default function ResultsPage() {
               m.type === MaterialType.PosterMain || m.type === MaterialType.PosterProduct;
             const isVideo =
               m.type === MaterialType.ExploreVideo || m.type === MaterialType.PromoVideo;
+            const isVideoFile = !!m.url && /\.(mp4|webm|mov|m3u8)$/i.test(m.url);
+            const isPlaceholderVideo = isVideo && !!m.url && !isVideoFile;
             const downloadUrl = m.id && !isMock ? `/api/materials/${m.id}/download` : m.url;
             return (
               <div key={m.id} className="rounded-2xl bg-white shadow-sm overflow-hidden">
-                {isVideo && m.url ? (
+                {isVideoFile ? (
                   <video
-                    src={m.url}
+                    src={m.url ?? undefined}
                     controls
                     className="w-full bg-black aspect-[9/16]"
                   />
+                ) : isPlaceholderVideo ? (
+                  <div className="relative">
+                    <img
+                      src={m.url ?? undefined}
+                      alt={m.title}
+                      className="w-full aspect-[9/16] object-cover bg-black"
+                    />
+                    <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-black/60 text-white">
+                      视频占位 · 后期生成
+                    </span>
+                  </div>
                 ) : isPoster && m.url ? (
                   <img
-                    src={m.url}
+                    src={m.url ?? undefined}
                     alt={m.title}
                     className={m.type === MaterialType.PosterMain ? 'w-full' : 'w-full aspect-square object-cover'}
                   />
@@ -135,7 +148,13 @@ export default function ResultsPage() {
                       if (isMock) e.preventDefault();
                     }}
                   >
-                    {isMock ? '示例（不可下载）' : isVideo ? '预览' : '下载'}
+                    {isMock
+                      ? '示例（不可下载）'
+                      : isPlaceholderVideo
+                      ? '预览封面'
+                      : isVideo
+                      ? '预览'
+                      : '下载'}
                   </a>
                 </div>
               </div>

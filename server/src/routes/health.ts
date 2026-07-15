@@ -14,9 +14,14 @@ router.get('/', async (_req, res) => {
   let dbOk = false;
   let redisOk = false;
   try {
-    [dbOk, redisOk] = await Promise.all([pingDb(), pingRedis()]);
+    dbOk = await pingDb();
   } catch (err) {
-    logger.warn({ err }, '健康检查探测异常');
+    logger.warn({ err }, '健康检查 DB 探测异常');
+  }
+  try {
+    redisOk = await pingRedis();
+  } catch (err) {
+    logger.warn({ err }, '健康检查 Redis 探测异常');
   }
   const allOk = dbOk && redisOk;
   res.status(200).json({

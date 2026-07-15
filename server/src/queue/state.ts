@@ -109,7 +109,7 @@ export async function advance(taskId: string): Promise<void> {
           meta.step,
           { taskId },
           {
-            jobId: `${taskId}:${meta.step}`,
+            jobId: `${taskId}-${meta.step}`,
             attempts: 2,
             backoff: { type: 'exponential', delay: 2000 },
           }

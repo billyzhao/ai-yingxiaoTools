@@ -1,5 +1,5 @@
 import { loadTaskContext, buildVideoSpecs } from '../context.js';
-import { muxNarration } from '../../ai/video.js';
+import { muxNarration, useVideoPlaceholder } from '../../ai/video.js';
 import { getMaterialsByTask, updateMaterial } from '../../modules/materials/materialService.js';
 import { logger } from '../../utils/logger.js';
 import type { Material, MaterialType } from '@shopai/shared';
@@ -12,6 +12,10 @@ import type { JobResult } from './_utils.js';
  * 读取它们 → 合成 TTS 配音 → 更新素材 filePath/url 为最终带音轨版本。
  */
 export async function runTtsJob(taskId: string): Promise<JobResult> {
+  // 视频走占位（无声封面）时，配音合成无意义，直接完成以保证整条链路跑通
+  if (useVideoPlaceholder()) {
+    return { materials: [] };
+  }
   const ctx = await loadTaskContext(taskId);
   const specs = buildVideoSpecs(ctx);
   const existing = await getMaterialsByTask(taskId);

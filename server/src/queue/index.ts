@@ -29,7 +29,7 @@ export async function triggerAnalyze(taskId: string): Promise<void> {
     await generationQueue.add(
       'analyze',
       { taskId },
-      { jobId: `${taskId}:analyze`, attempts: 2, backoff: { type: 'exponential', delay: 2000 } }
+      { jobId: `${taskId}-analyze`, attempts: 2, backoff: { type: 'exponential', delay: 2000 } }
     );
   } catch (e) {
     logger.error({ err: e, taskId }, '入队 analyze 失败');

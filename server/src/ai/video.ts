@@ -34,11 +34,53 @@ export interface GeneratedMaterial {
  * 不在此合成配音——配音交由独立 tts Job 通过 muxNarration 完成，
  * 以便进度可拆为 探店视频(25%) / 促销短片(25%) / 配音合成(5%) 三段独立推进。
  */
+/**
+ * 轻量占位：不调用 FFmpeg（适合未配置真实视频生成 Key / 演示环境 / 弱机器）。
+ * 仅用 sharp 渲染封面 PNG 作为视频占位素材，保证整条生成链路可跑通，
+ * 真实视频出片留到后期（配置 SEEDANCE_API_KEY 后自动切换）。
+ */
+export function useVideoPlaceholder(): boolean {
+  return !process.env.SEEDANCE_API_KEY || process.env.VIDEO_PLACEHOLDER === '1';
+}
+
+async function renderVideoPlaceholder(
+  spec: VideoPromptSpec,
+  analysis: ShopAnalysis,
+  outputDir: string
+): Promise<GeneratedMaterial> {
+  await fs.mkdir(outputDir, { recursive: true });
+  const cover = await renderPosterPng({
+    title: spec.title,
+    subtitle: analysis.shop_name,
+    palette: analysis.color_palette,
+  });
+  const pngName = `${randomUUID()}-${spec.kind}.cover.png`;
+  const pngPath = path.join(outputDir, pngName);
+  await fs.writeFile(pngPath, cover);
+  logger.info({ kind: spec.kind, pngName }, '视频占位素材已生成（不调用 FFmpeg）');
+  return {
+    type: spec.kind === 'explore' ? ('explore_video' as MaterialType) : ('promo_video' as MaterialType),
+    title: spec.title,
+    description: `视频占位（后期生成）· ${spec.durationSec}s`,
+    filePath: pngPath,
+    url: `${config.storage.assetBaseUrl}/${pngName}`,
+    fileName: pngName,
+    width: 1080,
+    height: 1920,
+    durationSec: spec.durationSec,
+    content: spec.narration,
+    mocked: true,
+  };
+}
+
 export async function renderVideoBody(
   spec: VideoPromptSpec,
   analysis: ShopAnalysis,
   outputDir: string = config.storage.outputDir
 ): Promise<GeneratedMaterial> {
+  if (useVideoPlaceholder()) {
+    return renderVideoPlaceholder(spec, analysis, outputDir);
+  }
   if (!isFfmpegAvailable()) {
     throw new Error(
       '当前环境未检测到 FFmpeg，无法生成或合成视频。请在本地安装 FFmpeg（或设置 FFMPEG_PATH 环境变量）后重试。'
@@ -130,21 +172,26 @@ export async function generateVideos(
   direction: MarketingDirection | null,
   outputDir: string = config.storage.outputDir
 ): Promise<GeneratedMaterial[]> {
-  if (!isFfmpegAvailable()) {
-    throw new Error(
-      '当前环境未检测到 FFmpeg，无法生成或合成视频。请在本地安装 FFmpeg（或设置 FFMPEG_PATH 环境变量）后重试。'
-    );
-  }
-
   await fs.mkdir(outputDir, { recursive: true });
-
   const specs = buildVideoPrompts(analysis, intent, direction);
   const results: GeneratedMaterial[] = [];
 
-  for (const spec of specs) {
-    const body = await renderVideoBody(spec, analysis, outputDir);
-    const withAudio = await muxNarration(body, spec, outputDir);
-    results.push(withAudio);
+  if (useVideoPlaceholder()) {
+    // 轻量占位：只渲染封面 PNG + 文案，完全不调用 FFmpeg，保证链路跑通
+    for (const spec of specs) {
+      results.push(await renderVideoPlaceholder(spec, analysis, outputDir));
+    }
+  } else {
+    if (!isFfmpegAvailable()) {
+      throw new Error(
+        '当前环境未检测到 FFmpeg，无法生成或合成视频。请在本地安装 FFmpeg（或设置 FFMPEG_PATH 环境变量）后重试。'
+      );
+    }
+    for (const spec of specs) {
+      const body = await renderVideoBody(spec, analysis, outputDir);
+      const withAudio = await muxNarration(body, spec, outputDir);
+      results.push(withAudio);
+    }
   }
 
   const copies = buildCopywriting(analysis, intent, direction);

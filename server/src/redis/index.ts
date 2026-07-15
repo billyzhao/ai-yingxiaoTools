@@ -26,14 +26,28 @@ redis.on('error', (err: Error) => {
   logger.warn({ err }, 'Redis 连接异常');
 });
 
-/** 检查 Redis 是否可达 */
+/** 检查 Redis 是否可达。每次新建短连接探测，避免复用单例时其连接状态（如启动竞态进入 end）污染结果。 */
 export async function pingRedis(): Promise<boolean> {
+  const probe = new Redis({
+    host: config.redis.host,
+    port: config.redis.port,
+    password: config.redis.password || undefined,
+    lazyConnect: true,
+    connectTimeout: 3000,
+    maxRetriesPerRequest: 1,
+  });
   try {
-    await redis.connect();
-    const pong = await redis.ping();
+    await probe.connect();
+    const pong = await probe.ping();
     return pong === 'PONG';
   } catch {
     return false;
+  } finally {
+    try {
+      probe.disconnect();
+    } catch {
+      /* 忽略断开异常 */
+    }
   }
 }
 
